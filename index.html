@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Finka</title>
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://api.monobank.ua; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0e0f13; --card:#1a1c23; --control:#262933;
+  --text:#f4f5f7; --muted:#9a9da8;
+  --accent:#d4f53c; --on-accent:#14160a;
+  --accent-2:#ff6fae; --on-accent-2:#2a0616;
+  --warn-bg:#4a1f24; --warn-text:#ffd9dc;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr);
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:28px;line-height:1.15;margin:0}
+h2{font-size:18px;margin:0}
+p{margin:0}
+small,.muted{color:var(--muted);font-size:14px}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:16px;background:var(--control);min-height:44px;padding:0 16px;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--card);border-radius:24px;padding:20px;display:grid;gap:12px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+#today{font-size:clamp(36px,13vw,56px);font-weight:700;line-height:1.05;letter-spacing:-.02em}
+#hero.over{background:var(--warn-bg);color:var(--warn-text)}
+#hero.over .muted{color:var(--warn-text)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.bar{height:8px;border-radius:8px;background:var(--control);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px;background:var(--accent)}
+.bar.must i{background:var(--accent-2)}
+.bar.full i{background:#ff8a93}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tiles button{border-radius:24px;padding:18px;min-height:116px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;font-weight:600;background:var(--accent);color:var(--on-accent)}
+.tiles button+button{background:var(--accent-2);color:var(--on-accent-2)}
+svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.warn{background:var(--warn-bg);color:var(--warn-text);border-radius:24px;padding:16px 20px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+li button{width:100%;background:none;padding:8px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;border-radius:8px}
+li b{display:block;font-weight:500;overflow-wrap:anywhere}
+dialog{border:0;border-radius:24px;background:var(--card);color:var(--text);padding:20px;width:min(488px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+dialog::backdrop{background:#000a}
+form{display:grid;gap:16px}
+label{display:grid;gap:6px;font-size:14px;color:var(--muted)}
+input{width:100%;min-height:48px;border:0;border-radius:16px;padding:0 16px;background:var(--control);color:var(--text);font-size:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end}
+.three label{font-size:13px}
+.three input{padding:0 12px}
+fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+fieldset label{position:relative;display:block}
+fieldset input{position:absolute;inset:0;opacity:0;min-height:0;height:100%}
+fieldset span{display:grid;place-items:center;min-height:48px;border-radius:16px;background:var(--control);color:var(--text);font-size:16px}
+fieldset input:checked+span{background:var(--accent);color:var(--on-accent);font-weight:600}
+fieldset input:focus-visible+span{outline:2px solid var(--text);outline-offset:2px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1}
+.go{background:var(--accent);color:var(--on-accent);font-weight:600}
+.err{color:var(--warn-text);font-size:14px}
+.err:empty{display:none}
+.in{color:var(--accent)}.skip{color:var(--muted)}
+a{color:var(--accent)}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kinds button{border-radius:16px}.kinds button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);font-weight:600}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--text);font-size:16px}
+.check input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--accent)}
+.stack{display:grid;gap:16px}
+.danger{color:var(--warn-text)}
+footer{display:grid;gap:12px;justify-items:center}
+</style>
+</head>
+<body>
+<main>
+  <header><small id="date"></small><h1>Finka</h1></header>
+  <p class="warn" id="nosave" hidden>Дані не зберігаються: браузер заборонив доступ до сховища.</p>
+
+  <section class="card" id="hero" aria-live="polite">
+    <p id="todayLabel"></p>
+    <p class="num" id="today"></p>
+    <p class="muted" id="todayNote"></p>
+  </section>
+
+  <div class="tiles">
+    <button id="bBank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L3 10M3 5v5h5M4 13a8 8 0 0 0 14.3 4L21 14M21 19v-5h-5"/></svg><span id="bankT">Підключити mono</span></button>
+    <button id="bPlan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.9A9 9 0 0 1 20.1 8"/></svg>Дохід і поділ</button>
+  </div>
+
+  <p class="muted" id="status" role="status" hidden></p>
+
+  <section class="card" id="plan">
+    <div class="row"><h2>Місяць</h2><small id="period"></small></div>
+    <div><div class="row"><span>Дохід</span><span class="num" id="incT"></span></div><small id="incN"></small></div>
+    <div><div class="row"><span>Особисті</span><span class="num" id="ownT"></span></div><small id="ownN"></small></div>
+    <div class="bar" id="ownB"><i></i></div>
+    <div><div class="row"><span>Обов'язкові</span><span class="num" id="mustT"></span></div><small id="mustN"></small></div>
+    <div class="bar must" id="mustB"><i></i></div>
+    <div class="row"><span>Заощадження, план</span><span class="num" id="saveT"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>Операції за місяць</h2>
+    <p class="muted" id="empty">Тут з'являться операції з mono.</p>
+    <ul id="list"></ul>
+    <button id="bAdd">Додати готівкову витрату</button>
+  </section>
+
+  <footer>
+    <button id="bSet">Налаштування mono</button>
+    <button id="update" class="go" hidden onclick="location.reload()">Є нова версія. Оновити</button>
+    <small id="ver"></small>
+  </footer>
+</main>
+
+<dialog id="dTx" aria-labelledby="txH"><form id="fTx" novalidate>
+  <h2 id="txH"></h2>
+  <label>Сума, грн<input id="txSum" inputmode="decimal" autocomplete="off"></label>
+  <fieldset aria-label="Тип витрати">
+    <label><input type="radio" name="kind" value="own"><span>Особиста</span></label>
+    <label><input type="radio" name="kind" value="must"><span>Обов'язкова</span></label>
+  </fieldset>
+  <label>На що<input id="txNote" maxlength="60" autocomplete="off"></label>
+  <label>Дата<input id="txDate" type="date"></label>
+  <p class="err" id="txErr" role="alert"></p>
+  <div class="acts"><button type="button" id="txDel">Видалити</button><button type="button" data-close>Скасувати</button><button class="go">Зберегти</button></div>
+</form></dialog>
+
+<dialog id="dPlan" aria-labelledby="plH"><form id="fPlan" novalidate>
+  <h2 id="plH">Дохід і поділ</h2>
+  <label><span id="incL"></span><input id="inc" inputmode="decimal" autocomplete="off"></label>
+  <small>Поділ доходу, %</small>
+  <div class="three">
+    <label>Обов'язкові<input id="pMust" inputmode="numeric"></label>
+    <label>Особисті<input id="pOwn" inputmode="numeric"></label>
+    <label>Заощадження<input id="pSave" inputmode="numeric"></label>
+  </div>
+  <label>Місяць починається з числа (1–28)<input id="day" inputmode="numeric"></label>
+  <div><small>Обов'язкові категорії. Решта вважається особистим.</small><div id="groups"></div></div>
+  <p class="err" id="plErr" role="alert"></p>
+  <div class="acts"><button type="button" data-close>Скасувати</button><button class="go">Зберегти</button></div>
+</form></dialog>
+
+<dialog id="dOp" aria-labelledby="opH"><div class="stack">
+  <div><h2 id="opH"></h2><small id="opS"></small></div>
+  <div class="kinds" id="opK"></div>
+  <label class="check"><input type="checkbox" id="opAll"><span>Запам'ятати для всіх таких операцій</span></label>
+  <button data-close>Закрити</button>
+</div></dialog>
+
+<dialog id="dBank" aria-labelledby="bkH"><form id="fBank" novalidate>
+  <h2 id="bkH">Підключити mono</h2>
+  <div class="stack" id="stepTok">
+    <p>Увійдіть на <a href="https://api.monobank.ua/" target="_blank" rel="noopener">api.monobank.ua</a> через застосунок mono, скопіюйте токен і вставте сюди.</p>
+    <label>Токен<input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <small>Токен дає лише читання рахунків і виписки. Він зберігається на цьому телефоні й надсилається тільки в mono. Нікому його не показуйте.</small>
+  </div>
+  <div class="stack" id="stepAcc" hidden>
+    <p>Оберіть гривневі рахунки, з яких платите і на які приходить зарплата.</p>
+    <div id="accs"></div>
+    <small>mono дозволяє один запит на хвилину, тому кілька рахунків оновлюються по черзі.</small>
+  </div>
+  <p class="err" id="bkErr" role="alert"></p>
+  <div class="acts"><button type="button" class="danger" id="bkOff" hidden>Відключити</button><button type="button" data-close>Скасувати</button><button class="go" id="bkGo"></button></div>
+</form></dialog>
+
+<script>
+const APP="finka", KEY="finka:data:v1", TOKEN="finka:token:v1", API="https://api.monobank.ua";
+const $=id=>document.getElementById(id);
+
+/* Дані. Усі суми в копійках, як у Monobank API. */
+let data={v:1,startDay:5,split:{must:50,own:25,save:25},incomes:{},tx:[],bank:null,rules:{},kinds:{},must:["util","tel","med","food","move"]};
+let token="";
+try{const s=localStorage.getItem(KEY);if(s)data={...data,...JSON.parse(s)};token=localStorage.getItem(TOKEN)||""}catch(e){$("nosave").hidden=false}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));$("nosave").hidden=true}catch(e){$("nosave").hidden=false}}
+
+/* Дати: локальні рядки РРРР-ММ-ДД, різниця рахується в UTC, щоб не заважало переведення годинника. */
+const ymd=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+const num=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5};
+const show=(s,o={day:"numeric",month:"long"})=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("uk",o)};
+function periodOf(s,startDay){
+  const [y,m,d]=s.split("-").map(Number), k=d>=startDay?m-1:m-2;
+  return {start:ymd(new Date(y,k,startDay)),end:ymd(new Date(y,k+1,startDay-1))};
+}
+
+const plus=(s,n)=>{const [y,m,d]=s.split("-").map(Number);return ymd(new Date(y,m-1,d+n))};
+
+/* Категорії за MCC (тип магазину). */
+const GROUPS=[
+  ["util","Комуналка",[4900]],
+  ["tel","Зв'язок та інтернет",[4812,4813,4814,4816]],
+  ["med","Аптеки",[5122,5912]],
+  ["food","Продукти",[5411,5422,5451,5462,5499]],
+  ["move","Транспорт і пальне",[4011,4111,4112,4121,4131,4784,5541,5542,7523]],
+  ["cafe","Кафе й ресторани",[5811,5812,5813,5814]],
+  ["wear","Одяг і взуття",[5611,5621,5631,5641,5651,5655,5661,5691,5699]],
+  ["fun","Розваги",[5815,5816,5817,5818,7832,7841,7922,7929,7991,7994,7996,7997,7999]]
+];
+const MCC=new Map(GROUPS.flatMap(([id,,l])=>l.map(m=>[m,id])));
+const TRANSFER=new Set([0,4829,6010,6011,6012,6051,6532,6533,6536,6537,6538,6540]);
+const SALARY=/зарплат|заробітн|аванс|salary/i;
+const MINE=/(^|[\s«"])банк[уи]([\s»":.,]|$)|^(на|з|зі|із)\s.*картк/i; // банка mono або своя картка
+const BIG=500000; // надходження від 5000 грн вважаємо доходом
+const EARLY=5; // зарплата, що прийшла до 5 днів раніше, належить новому місяцю
+
+/* Перекази між своїми рахунками: однакова сума, різні рахунки, різниця до 5 хвилин. */
+function ownPairs(tx){
+  const ids=new Set(), plusses=tx.filter(t=>t.src==="bank"&&t.amount<0);
+  for(const o of tx){
+    if(o.src!=="bank"||o.amount<=0)continue;
+    const i=plusses.find(t=>!ids.has(t.id)&&t.acc!==o.acc&&-t.amount===o.amount&&Math.abs(t.time-o.time)<=300);
+    if(i){ids.add(i.id);ids.add(o.id)}
+  }
+  return ids;
+}
+const ruleKey=t=>(t.amount<0?"+":"-")+t.note.toLowerCase();
+/* own | must | income | skip. Порядок: виправлення операції, правило для магазину, автоматика. */
+function kindOf(d,t,pairs){
+  if(t.src!=="bank")return t.kind;
+  if(Object.hasOwn(d.kinds,t.id))return d.kinds[t.id];
+  if(Object.hasOwn(d.rules,ruleKey(t)))return d.rules[ruleKey(t)];
+  if(t.mine||pairs.has(t.id)||(TRANSFER.has(t.mcc)&&MINE.test(t.note)))return "skip";
+  if(t.amount<0&&SALARY.test(t.note))return "income";
+  if(t.amount<0&&TRANSFER.has(t.mcc))return -t.amount>=BIG?"income":"skip";
+  return d.must.includes(MCC.get(t.mcc))?"must":"own"; // повернення від магазину зменшує витрати
+}
+
+/* Головний розрахунок */
+function calc(d,today){
+  const {start,end}=periodOf(today,d.startDay);
+  const pairs=ownPairs(d.tx), all=d.tx.filter(t=>t.date<=today).map(t=>({t,date:t.date,amount:t.amount,kind:kindOf(d,t,pairs)}));
+  const got={};
+  for(const x of all)if(x.kind==="income"){x.per=periodOf(plus(x.date,EARLY),d.startDay).start;got[x.per]=(got[x.per]||0)-x.amount}
+  const fromBank=got[start]||0, by={...got,...d.incomes};
+  const known=Object.keys(by).filter(k=>k<=start&&by[k]>0).sort().pop();
+  const income=known?by[known]:0;
+  const part=p=>Math.round(income*p/100);
+  const own=part(d.split.own), must=part(d.split.must);
+  const tx=all.filter(x=>x.kind==='income'?x.per===start:x.date>=start);
+  const sum=f=>tx.filter(f).reduce((a,t)=>a+t.amount,0);
+  const ownToday=sum(t=>t.kind==="own"&&t.date===today), ownBefore=sum(t=>t.kind==="own"&&t.date<today);
+  const days=num(end)-num(today)+1;
+  const limit=Math.floor(Math.max(0,own-ownBefore)/days);
+  const rest=own-ownBefore-ownToday;
+  return {start,end,income,carried:!!known&&known<start,fromBank,manual:d.incomes[start]>0,own,must,save:income-own-must,tx,
+    ownSpent:ownBefore+ownToday,mustSpent:sum(t=>t.kind==="must"),ownToday,days,limit,rest,
+    left:Math.min(limit-ownToday,rest),
+    tomorrow:days>1?Math.floor(Math.max(0,rest)/(days-1)):null};
+}
+
+const money=k=>{const c=Math.abs(k)%100;return (k/100).toLocaleString("uk",{minimumFractionDigits:c?2:0,maximumFractionDigits:2})+"\u00a0₴"};
+const whole=k=>Math.trunc(k/100).toLocaleString("uk")+"\u00a0₴";
+const parse=s=>{s=s.replace(/[\s\u00a0₴]/g,"").replace(",",".");return /^\d{1,9}(\.\d{1,2})?$/.test(s)?Math.round(Number(s)*100):NaN};
+const plural=n=>n%10===1&&n%100!==11?"день":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"дні":"днів";
+const plain=k=>k?String(k/100).replace(".",","):"";
+
+function bar(id,used,total){const p=total>0?used/total*100:used>0?100:0;$(id).className=$(id).className.replace(" full","")+(p>=100&&used>total?" full":"");$(id).firstElementChild.style.width=Math.max(0,Math.min(100,p))+"%"}
+
+const NAMES={own:"Особиста",must:"Обов'язкова",income:"Дохід",skip:"Не рахується"};
+let shownDay="", busy=false;
+function render(){
+  const today=ymd(new Date()), c=calc(data,today); shownDay=today;
+  $("date").textContent=show(today,{weekday:"long",day:"numeric",month:"long"});
+  const over=c.income>0&&c.left<0;
+  $("hero").classList.toggle("over",over);
+  if(!c.income){
+    $("todayLabel").textContent="Можна сьогодні";$("today").textContent="—";
+    $("todayNote").textContent=!token?"Підключіть mono, і сума порахується з виписки."
+      :busy?"Завантажую виписку з mono."
+      :data.bank&&data.bank.last?"Не бачу зарплати за цей місяць. Торкніться потрібного надходження нижче й оберіть «Дохід»."
+      :"Виписку ще не завантажено. Натисніть «Оновити з mono».";
+  }else{
+    $("todayLabel").textContent=c.rest<0?"Особисті на місяць перевищено на":over?"Сьогодні перевищено на":"Можна сьогодні";
+    $("today").textContent=whole(Math.abs(c.left));
+    const next=c.tomorrow===null?"Завтра починається новий місяць.":"Завтра буде "+whole(c.tomorrow)+".";
+    $("todayNote").textContent=c.ownToday?"Витрачено "+money(c.ownToday)+" з "+whole(c.limit)+". "+next:"Якщо не витрачати нічого: "+next.charAt(0).toLowerCase()+next.slice(1);
+  }
+  $("period").textContent=show(c.start)+" – "+show(c.end);
+  $("bankT").textContent=token?"Оновити з mono":"Підключити mono"; $("bSet").hidden=!token;
+  $("incT").textContent=money(c.income);
+  $("incN").textContent=!c.income?"Ще не визначено":c.carried?"Як минулого місяця, поки не прийшла зарплата":c.manual?"Вказано вручну":"З виписки mono";
+  $("ownT").textContent=(c.rest<0?"−":"")+money(Math.abs(c.rest));
+  $("ownN").textContent="Лишилося з "+money(c.own)+" на "+c.days+" "+plural(c.days);
+  bar("ownB",c.ownSpent,c.own);
+  $("mustT").textContent=(c.must<c.mustSpent?"−":"")+money(Math.abs(c.must-c.mustSpent));
+  $("mustN").textContent="Лишилося з "+money(c.must);
+  bar("mustB",c.mustSpent,c.must);
+  $("saveT").textContent=money(c.save);
+  $("list").replaceChildren(...c.tx.map((x,i)=>[x,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)||(b[0].t.time||0)-(a[0].t.time||0)||b[1]-a[1]).map(([x])=>{
+    const t=x.t, li=document.createElement("li"),b=document.createElement("button"),l=document.createElement("span"),n=document.createElement("b"),s=document.createElement("small"),a=document.createElement("span");
+    n.textContent=t.note||NAMES[x.kind];
+    s.textContent=(x.kind!=="income"&&x.kind!=="skip"&&t.amount<0?"Повернення":NAMES[x.kind])+(t.src==="bank"?"":", готівка")+", "+(t.date===today?"сьогодні":show(t.date));
+    a.className="num"+(x.kind==="skip"?" skip":t.amount<0?" in":""); a.textContent=(t.amount<0?"+":"")+money(Math.abs(t.amount));
+    l.append(n,s); b.append(l,a); b.onclick=()=>t.src==="bank"?openOp(t,x.kind):openTx(t); li.append(b); return li;
+  }));
+  $("empty").hidden=c.tx.length>0;
+}
+
+/* Діалоги */
+let editing=null;
+function openTx(t){
+  editing=t||null;
+  const today=ymd(new Date());
+  $("txH").textContent=t?"Змінити витрату":"Нова готівкова витрата";
+  $("txSum").value=t?plain(t.amount):""; $("txNote").value=t?t.note:"";
+  $("txDate").value=t?t.date:today; $("txDate").max=today;
+  document.querySelector(`[name=kind][value=${t?t.kind:"own"}]`).checked=true;
+  $("txDel").hidden=!t; $("txErr").textContent=""; $("dTx").showModal();
+  if(!t)$("txSum").focus();
+}
+$("bAdd").onclick=()=>openTx();
+$("fTx").onsubmit=e=>{
+  e.preventDefault();
+  const amount=parse($("txSum").value), date=$("txDate").value;
+  if(!(amount>0)){$("txErr").textContent="Введіть суму, наприклад 250 або 99,50.";return}
+  if(!date||date>ymd(new Date())){$("txErr").textContent="Оберіть сьогоднішню або минулу дату.";return}
+  const v={amount,date,kind:document.querySelector("[name=kind]:checked").value,note:$("txNote").value.trim()};
+  if(editing)Object.assign(editing,v);
+  else data.tx.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),src:"manual",...v});
+  save();$("dTx").close();render();
+};
+$("txDel").onclick=()=>{data.tx=data.tx.filter(t=>t!==editing);save();$("dTx").close();render()};
+
+function check(value,text,on){
+  const l=document.createElement("label"),i=document.createElement("input"),s=document.createElement("span");
+  l.className="check";i.type="checkbox";i.value=value;i.checked=on;s.textContent=text;l.append(i,s);return l;
+}
+
+/* Операція з банку: змінити тип одним дотиком */
+function openOp(t,kind){
+  $("opH").textContent=t.note||"Операція"; $("opS").textContent=(t.amount<0?"+":"")+money(Math.abs(t.amount))+", "+show(t.date);
+  $("opAll").checked=true;
+  $("opK").replaceChildren(...(t.amount<0?["income","own","must","skip"]:["own","must","skip"]).map(k=>{
+    const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed",k===kind);
+    b.textContent=t.amount<0&&(k==="own"||k==="must")?"Повернення: "+(k==="own"?"особисті":"обов'язкові"):NAMES[k];
+    b.onclick=()=>{
+      if($("opAll").checked&&t.note){data.rules[ruleKey(t)]=k;delete data.kinds[t.id]}else data.kinds[t.id]=k;
+      save();$("dOp").close();render();
+    };
+    return b;
+  }));
+  $("dOp").showModal();
+}
+
+/* Monobank API: кожен запит не частіше разу на 60 секунд */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const status=m=>{$("status").textContent=m;$("status").hidden=!m};
+const fail=m=>Object.assign(new Error(m),{shown:true});
+let gen=0; // збільшується при відключенні, щоб зупинити завантаження
+async function call(path,tok){
+  let r;
+  try{r=await fetch(API+path,{headers:{"X-Token":tok},cache:"no-store",credentials:"omit"})}
+  catch(e){throw fail("Немає зв'язку з mono. Перевірте інтернет і спробуйте ще раз.")}
+  if(r.status===429)return null;
+  if(r.status===401||r.status===403)throw fail("mono не прийняв токен. Скопіюйте його ще раз або створіть новий.");
+  if(!r.ok)throw fail("mono відповів помилкою "+r.status+". Спробуйте за кілька хвилин.");
+  return r.json();
+}
+const KEYCALL="finka:lastcall";
+let lastCall=0;try{lastCall=Number(localStorage.getItem(KEYCALL))||0}catch(e){}
+async function statement(acc,from,to,mine){
+  for(let i=0;i<4;i++){
+    for(;;){
+      const s=Math.ceil((Math.min(lastCall,Date.now())+61000-Date.now())/1000);
+      if(s<=0)break;
+      status("mono дозволяє один запит на хвилину. Продовжу через "+s+" с.");
+      await wait(1000); if(mine!==gen)return null;
+    }
+    status("Завантажую: "+acc.name+".");
+    lastCall=Date.now();try{localStorage.setItem(KEYCALL,lastCall)}catch(e){}
+    const res=await call("/personal/statement/"+encodeURIComponent(acc.id)+"/"+from+"/"+to,token);
+    if(mine!==gen)return null;
+    if(res)return res;
+  }
+  throw fail("mono просить зачекати. Спробуйте за кілька хвилин.");
+}
+const secs=s=>{const [y,m,d]=s.split("-").map(Number);return Math.floor(new Date(y,m-1,d)/1000)};
+async function load(acc,fromDay,to,mine){
+  const from=secs(fromDay), got=new Map(), end=ymd(new Date(to*1000));
+  for(;;){
+    const items=await statement(acc,from,to,mine); if(!items)return false;
+    const before=got.size;
+    for(const i of items)got.set(i.id,{id:i.id,src:"bank",acc:acc.id,time:i.time,date:ymd(new Date(i.time*1000)),amount:-i.amount,mcc:i.mcc||0,
+      note:String(i.description||"").replace(/\s+/g," ").trim(),mine:!!i.counterIban&&data.bank.ibans.includes(i.counterIban)});
+    if(items.length<500||got.size===before)break;
+    to=Math.min(...items.map(i=>i.time));
+  }
+  data.tx=data.tx.filter(t=>!(t.src==="bank"&&t.acc===acc.id&&t.date>=fromDay&&t.date<=end)).concat([...got.values()].filter(t=>t.amount));
+  save();render();return true;
+}
+async function sync(){
+  if(busy||!token||!data.bank)return;
+  busy=true;const mine=gen;render();let msg="";
+  try{
+    const {start}=periodOf(ymd(new Date()),data.startDay);
+    for(const a of data.bank.accounts)if(!await load(a,start,Math.floor(Date.now()/1000),mine))return;
+    // Зарплата могла прийти перед початком місяця (наприклад, 5-те випало на вихідний)
+    if(!calc(data,ymd(new Date())).fromBank&&data.bank.early!==start){
+      for(const a of data.bank.accounts)if(!await load(a,plus(start,-EARLY),secs(start)-1,mine))return;
+      data.bank.early=start;
+    }
+    data.bank.last=Date.now();save();
+  }catch(e){msg=e.shown?e.message:"Не вдалося прочитати виписку. Спробуйте ще раз."}
+  finally{if(mine===gen){busy=false;status(msg||lastText());render()}}
+}
+const lastText=()=>data.bank&&data.bank.last?"Оновлено "+new Date(data.bank.last).toLocaleString("uk",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"";
+const autoSync=()=>{if(token&&data.bank&&Date.now()-(data.bank.last||0)>120000)sync()};
+
+/* Підключення */
+const CARDS={black:"Чорна",white:"Біла",platinum:"Platinum",iron:"Iron",yellow:"Дитяча",fop:"ФОП",eAid:"єПідтримка",madeInUkraine:"Зроблено в Україні"};
+let found=null, newTok="";
+function openBank(){
+  found=null;newTok="";$("tok").value="";$("bkErr").textContent="";
+  $("bkH").textContent=token?"Налаштування mono":"Підключити mono";
+  $("stepTok").hidden=false;$("stepAcc").hidden=true;$("bkOff").hidden=!token;$("bkOff").textContent="Відключити";
+  $("bkGo").textContent="Далі";$("bkGo").disabled=false;$("dBank").showModal();
+}
+$("bBank").onclick=()=>token&&data.bank?sync():openBank();
+$("bSet").onclick=openBank;
+$("bkOff").onclick=()=>{
+  if($("bkOff").textContent==="Відключити"){$("bkOff").textContent="Точно відключити?";$("bkErr").textContent="Токен і операції з mono буде видалено з телефона.";return}
+  gen++;busy=false;token="";data.bank=null;data.tx=data.tx.filter(t=>t.src!=="bank");data.kinds={};
+  try{localStorage.removeItem(TOKEN)}catch(e){}
+  save();status("");$("dBank").close();render();
+};
+$("fBank").onsubmit=async e=>{
+  e.preventDefault();const err=m=>{$("bkErr").textContent=m};err("");
+  if(!found){
+    newTok=$("tok").value.trim();
+    if(!/^[\w-]{20,}$/.test(newTok))return err("Вставте токен повністю, без пробілів.");
+    $("bkGo").disabled=true;
+    try{
+      const info=await call("/personal/client-info",newTok);
+      if(!info)return err("mono просить зачекати хвилину. Натисніть «Далі» трохи пізніше.");
+      const acc=(info.accounts||[]).filter(a=>a.currencyCode===980);
+      if(!acc.length)return err("Гривневих рахунків не знайдено.");
+      const was=data.bank?data.bank.accounts.map(a=>a.id):[];
+      found={ibans:(info.accounts||[]).map(a=>a.iban).filter(Boolean),
+        accounts:acc.map(a=>({id:a.id,name:(CARDS[a.type]||a.type||"Рахунок")+((a.maskedPan||[])[0]?" •"+a.maskedPan[0].slice(-4):""),
+          on:was.length?was.includes(a.id):["black","white","platinum","iron"].includes(a.type)}))};
+      $("tok").value="";$("accs").replaceChildren(...found.accounts.map(a=>check(a.id,a.name,a.on)));
+      $("stepTok").hidden=true;$("stepAcc").hidden=false;$("bkGo").textContent="Підключити";
+    }catch(x){err(x.shown?x.message:"Не вдалося підключитися.")}
+    finally{$("bkGo").disabled=false}
+    return;
+  }
+  const ids=[...document.querySelectorAll("#accs input:checked")].map(i=>i.value);
+  if(!ids.length)return err("Оберіть хоча б один рахунок.");
+  gen++;busy=false;token=newTok;
+  data.bank={accounts:found.accounts.filter(a=>ids.includes(a.id)).map(({id,name})=>({id,name})),ibans:found.ibans,last:0};
+  data.tx=data.tx.filter(t=>t.src!=="bank"||ids.includes(t.acc));
+  try{localStorage.setItem(TOKEN,token)}catch(x){}
+  save();$("dBank").close();render();sync();
+};
+
+let planFor="";
+$("bPlan").onclick=()=>{
+  const c=calc(data,ymd(new Date())); planFor=c.start;
+  $("incL").textContent="Дохід за місяць, грн. Порожньо: брати з mono";
+  $("inc").value=plain(data.incomes[planFor]); $("inc").placeholder=c.fromBank?"З mono: "+money(c.fromBank):"";
+  $("groups").replaceChildren(...GROUPS.map(([id,name])=>check(id,name,data.must.includes(id))));
+  $("pMust").value=data.split.must;$("pOwn").value=data.split.own;$("pSave").value=data.split.save;$("day").value=data.startDay;
+  $("plErr").textContent="";$("dPlan").showModal();
+};
+$("fPlan").onsubmit=e=>{
+  e.preventDefault();
+  const int=id=>/^\d{1,3}$/.test($(id).value.trim())?Number($(id).value):NaN;
+  const raw=$("inc").value.trim(),income=raw?parse(raw):0,must=int("pMust"),own=int("pOwn"),sv=int("pSave"),day=int("day");
+  const err=m=>{$("plErr").textContent=m};
+  if(raw&&!(income>0))return err("Введіть суму, наприклад 100000, або залиште поле порожнім.");
+  if([must,own,sv].some(Number.isNaN))return err("Відсотки мають бути цілими числами.");
+  if(must+own+sv!==100)return err("Разом має бути 100%, а зараз "+(must+own+sv)+"%.");
+  if(!(day>=1&&day<=28))return err("Число початку місяця має бути від 1 до 28.");
+  data.split={must,own,save:sv};
+  data.must=[...document.querySelectorAll("#groups input:checked")].map(i=>i.value);
+  const moved=day!==data.startDay;
+  if(moved){data.startDay=day;delete data.incomes[planFor];planFor=periodOf(ymd(new Date()),day).start}
+  if(raw)data.incomes[planFor]=income;else delete data.incomes[planFor];
+  save();$("dPlan").close();render();if(moved)sync();
+};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+
+render();status(lastText());autoSync();
+/* Новий день: перерахувати, навіть якщо застосунок не закривали */
+const tick=()=>{if(ymd(new Date())!==shownDay)render()};
+document.addEventListener("visibilitychange",()=>{tick();if(document.visibilityState==="visible")autoSync()});setInterval(tick,30000);
+</script>
+<script>
+function showVersion(){if(!window.caches)return;caches.keys().then(k=>{const v=k.find(x=>x.startsWith(APP+"::"));if(v)document.getElementById("ver").textContent="Версія "+v.split("::")[1]}).catch(()=>{})}
+try{if("serviceWorker" in navigator){
+  let had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)document.getElementById("update").hidden=false;had=true;showVersion()});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  showVersion();
+}}catch(e){}
+</script>
+</body>
+</html>
